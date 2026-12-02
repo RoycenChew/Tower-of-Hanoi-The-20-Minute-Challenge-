@@ -35,6 +35,7 @@ export const PRESS_R_AGAIN = 'Press R again to restart.';
 // Friendly nudges for beginners (shown in the message bar).
 export const IDLE_NUDGE_MS = 20_000;      // no move for 20 seconds
 export const MISTAKES_BEFORE_NUDGE = 3;   // 3 refused moves in a row
+export const WARNING_SHOWN_MS = 4000;     // a timer warning stays up this long (MessageBar's BANNER_MS)
 export const NUDGE = Object.freeze({
   STUCK: 'Stuck? Try the Hint button.',
   FIRST_MOVE: 'Nice! Keep going: move all the disks to Peg C.',
@@ -56,6 +57,8 @@ export class GameController {
   #sound;
   #prefs;
   #now;
+  /** When the current timer warning ("5 minutes remaining!" / "Final minute!") leaves the screen. */
+  #warningUntil = 0;
   #setTimeout;
   #clearTimeout;
   #stopLearning;
@@ -506,6 +509,7 @@ export class GameController {
   }
 
   #warn(level, text, type) {
+    this.#warningUntil = this.#now() + WARNING_SHOWN_MS;
     this.#ui.setTimerLevel(level);
     this.#ui.showBanner(text, type);
     this.#ui.announce(text); // screen readers hear it at once
@@ -641,10 +645,23 @@ export class GameController {
   #armIdleNudge() {
     this.#cancelIdleNudge();
     if (!this.#nudgesActive()) return;
-    this.#idleTimer = this.#setTimeout(() => {
-      this.#idleTimer = null;
-      if (this.#nudgesActive()) this.#ui.showMessage(NUDGE.STUCK, 'hint');
-    }, IDLE_NUDGE_MS);
+    this.#idleTimer = this.#setTimeout(() => this.#idleNudge(), IDLE_NUDGE_MS);
+  }
+
+  /**
+   * The idle nudge is due. A timer warning on screen is more important, so
+   * the nudge waits until the warning has finished; otherwise it would
+   * interrupt it and the player would see the warning twice.
+   */
+  #idleNudge() {
+    this.#idleTimer = null;
+    if (!this.#nudgesActive()) return;
+    const warningLeft = this.#warningUntil - this.#now();
+    if (warningLeft > 0) {
+      this.#idleTimer = this.#setTimeout(() => this.#idleNudge(), warningLeft);
+      return;
+    }
+    this.#ui.showMessage(NUDGE.STUCK, 'hint');
   }
 
   #cancelIdleNudge() {

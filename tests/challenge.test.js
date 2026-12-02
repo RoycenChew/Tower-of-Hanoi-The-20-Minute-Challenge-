@@ -8,7 +8,7 @@ import { Stats } from '../js/model/Stats.js';
 import { solve } from '../js/model/Solver.js';
 import { ChallengeTimer, TimerState, CHALLENGE_MS } from '../js/model/ChallengeTimer.js';
 import {
-  GameController, Screen, SUMMARY_DELAY_MS, PRESS_R_AGAIN, IDLE_NUDGE_MS, NUDGE,
+  GameController, Screen, SUMMARY_DELAY_MS, PRESS_R_AGAIN, IDLE_NUDGE_MS, NUDGE, WARNING_SHOWN_MS,
 } from '../js/controller/GameController.js';
 import { AnimationQueue } from '../js/controller/AnimationQueue.js';
 import { LearningMode } from '../js/controller/LearningMode.js';
@@ -973,4 +973,24 @@ test('nudge: none in Learning Mode, after a win, or after Time\'s up', async () 
   controller.nextLevel();
   advance(CHALLENGE_MS);
   assert.equal(fireIdleNudge(timeouts), false, 'cancelled at Time\'s up');
+});
+
+test('TC-21: the idle nudge never interrupts a timer warning; it waits until the warning has finished', () => {
+  const { controller, ui, log, timeouts, advance } = setup();
+  controller.start();
+  controller.handlePegClick(0); controller.handlePegClick(2); // a move arms the 20 s idle nudge
+  advance(CHALLENGE_MS - 60_000 - 1000); // the clock passes 1:00 ...
+  advance(1000);
+  assert.deepEqual(log.filter(([n]) => n === 'showBanner').at(-1), ['showBanner', 'Final minute!', 'error']);
+  advance(1000); // ... and 1 s later the nudge comes due, while the warning is still up
+  const before = ui.messages.length;
+  assert.ok(fireIdleNudge(timeouts));
+  assert.equal(ui.messages.length, before, 'no nudge while "Final minute!" is on screen');
+  const waiting = timeouts.filter((t) => !t.cancelled).at(-1);
+  assert.equal(waiting.ms, WARNING_SHOWN_MS - 1000, 'it waits for the rest of the warning');
+  advance(waiting.ms);
+  waiting.cancelled = true;
+  waiting.fn();
+  assert.equal(ui.message.text, NUDGE.STUCK, 'then the nudge appears');
+  assert.equal(log.filter(([n, text]) => n === 'showBanner' && text === 'Final minute!').length, 1, 'the warning was shown once');
 });

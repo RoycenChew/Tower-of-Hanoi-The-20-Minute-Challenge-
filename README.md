@@ -198,7 +198,7 @@ npm test
 node --test "tests/*.test.js"
 ```
 
-**158 unit tests** across 14 files. Test cases from the report's test table appear in the
+**159 unit tests** across 14 files. Test cases from the report's test table appear in the
 test names:
 
 | ID | What is tested | File |
@@ -210,11 +210,16 @@ test names:
 | TC-05 | Learning Mode autoplay while the 20-minute clock keeps running | `challenge`, `learning` |
 | TC-14 / 16 / 18 | Hint, difficulty change and Restart never stop the timer | `challenge` |
 | TC-22 / 23 | Time runs out during a drag / during a move animation | `challenge` |
+| TC-21 | The idle nudge never interrupts the "Final minute!" warning | `challenge` |
 | TC-25 | Rapid clicks during an animation | `challenge` |
 
 The interface was also checked in headless Chrome at 360, 375, 768, 1024, 1280, 1366, 1920
 and 3840 px (no horizontal scroll, no layout shift during warnings, welcome card never
 covering the disks, accessibility names, focus rings, colour contrast).
+
+**Full test evidence:** all 36 browser test cases (TC-01 to TC-36), run in headless Chrome with real
+mouse, touch and keyboard input, with screenshots: [docs/testing/TEST-RESULTS.md](docs/testing/TEST-RESULTS.md).
+Report figures are in [docs/report-figures](docs/report-figures/).
 
 ## File structure
 
